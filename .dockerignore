@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+**/TestResults/
+.git/
+.vs/
+**/*.user
+**/*.suo
+**/support-tickets.db*
+.env
+.env.*
+!.env.example
+tests/
