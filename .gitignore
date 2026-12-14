@@ -432,3 +432,4 @@ FodyWeavers.xsd
 
 *.db-shm
 *.db-wal
+.playwright-mcp/ 
