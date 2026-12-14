@@ -1,0 +1,58 @@
+name: Update Jira after merge
+
+on:
+  pull_request:
+    types:
+      - closed
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  update-jira:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find Jira issue and post merge comment
+        id: jira
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_DONE_TRANSITION_ID: ${{ vars.JIRA_DONE_TRANSITION_ID }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+
+          issue_key="$(printf '%s\n' "$PR_TITLE" "$PR_BRANCH" | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | head -n 1 || true)"
+          if [[ -z "$issue_key" ]]; then
+            echo 'No Jira issue key found in the PR title or branch; skipping Jira update.'
+            exit 0
+          fi
+          echo "issue_key=$issue_key" >> "$GITHUB_OUTPUT"
+
+          jira_url="${JIRA_BASE_URL%/}"
+          short_sha="${PR_SHA:0:7}"
+          ghcr_image="ghcr.io/${GITHUB_REPOSITORY}:sha-$short_sha"
+          comment_payload="$(jq -n \
+            --arg body "PR merged: $PR_URL\nContainer image: $ghcr_image" \
+            '{body: $body}')"
+          curl --fail-with-body --silent --show-error \
+            --request POST "$jira_url/rest/api/2/issue/$issue_key/comment" \
+            --user "$JIRA_EMAIL:$JIRA_API_TOKEN" \
+            --header 'Content-Type: application/json' \
+            --data "$comment_payload"
+
+          if [[ -n "$JIRA_DONE_TRANSITION_ID" ]]; then
+            transition_payload="$(jq -n --arg id "$JIRA_DONE_TRANSITION_ID" '{transition: {id: $id}}')"
+            curl --fail-with-body --silent --show-error \
+              --request POST "$jira_url/rest/api/3/issue/$issue_key/transitions" \
+              --user "$JIRA_EMAIL:$JIRA_API_TOKEN" \
+              --header 'Content-Type: application/json' \
+              --data "$transition_payload"
+          fi
