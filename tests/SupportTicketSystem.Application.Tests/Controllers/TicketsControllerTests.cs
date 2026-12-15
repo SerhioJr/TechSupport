@@ -92,6 +92,7 @@ public sealed class TicketsControllerTests
     [Fact]
     public void GetStatisticsByCategory_UsesDistinctRouteFromGetById()
     {
+        var controllerRoute = typeof(TicketsController).GetCustomAttribute<RouteAttribute>()?.Template;
         var statisticsRoute = typeof(TicketsController)
             .GetMethod(nameof(TicketsController.GetStatisticsByCategory))!
             .GetCustomAttribute<HttpGetAttribute>()?.Template;
@@ -99,6 +100,7 @@ public sealed class TicketsControllerTests
             .GetMethod(nameof(TicketsController.GetById))!
             .GetCustomAttribute<HttpGetAttribute>()?.Template;
 
+        Assert.Equal("api/tickets", controllerRoute);
         Assert.Equal("statistics/by-category", statisticsRoute);
         Assert.Equal("{id:guid}", ticketRoute);
         Assert.NotEqual(statisticsRoute, ticketRoute);

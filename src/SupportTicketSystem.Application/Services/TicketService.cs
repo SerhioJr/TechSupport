@@ -35,6 +35,12 @@ public sealed class TicketService(ITicketRepository repository, TimeProvider? ti
         return new PagedResult<TicketResponseDto>(items, result.TotalCount, filter.PageNumber, filter.PageSize);
     }
 
+    public Task<IReadOnlyList<CategoryStatisticsDto>> GetCategoryStatisticsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return repository.GetCategoryStatisticsAsync(cancellationToken);
+    }
+
     public async Task<TicketResponseDto> CreateAsync(
         CreateTicketDto dto,
         CancellationToken cancellationToken = default)

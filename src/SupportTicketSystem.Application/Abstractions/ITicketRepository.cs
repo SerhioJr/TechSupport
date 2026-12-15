@@ -12,6 +12,8 @@ public interface ITicketRepository
     Task<(IReadOnlyList<Ticket> Items, int TotalCount)> GetTicketsAsync(
         TicketQueryFilter filter,
         CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CategoryStatisticsDto>> GetCategoryStatisticsAsync(
+        CancellationToken cancellationToken = default);
     Task<IReadOnlyList<TicketComment>> GetCommentsAsync(Guid ticketId, CancellationToken cancellationToken = default);
     Task AddAsync(Ticket ticket, CancellationToken cancellationToken = default);
     Task AddCommentAsync(TicketComment comment, CancellationToken cancellationToken = default);
