@@ -20,6 +20,18 @@ public sealed class TicketsController(
     IValidator<CreateCommentDto> commentValidator,
     IValidator<TicketQueryFilter> queryFilterValidator) : ControllerBase
 {
+    /// <summary>Повертає зведену статистику заявок за категоріями.</summary>
+    /// <param name="cancellationToken">Токен скасування операції.</param>
+    /// <response code="200">Статистику заявок за категоріями повернуто.</response>
+    [HttpGet("statistics/by-category")]
+    [ProducesResponseType(typeof(IReadOnlyList<CategoryStatisticsDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<CategoryStatisticsDto>>> GetStatisticsByCategory(
+        CancellationToken cancellationToken)
+    {
+        var response = await ticketService.GetCategoryStatisticsAsync(cancellationToken);
+        return Ok(response);
+    }
+
     /// <summary>Повертає заявку за її ідентифікатором.</summary>
     /// <param name="id">Ідентифікатор заявки.</param>
     /// <param name="cancellationToken">Токен скасування операції.</param>

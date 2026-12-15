@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SupportTicketSystem.Application.Abstractions;
 using SupportTicketSystem.Application.DTOs;
 using SupportTicketSystem.Domain.Entities;
+using SupportTicketSystem.Domain.Enums;
 using SupportTicketSystem.Infrastructure.Persistence;
 
 namespace SupportTicketSystem.Infrastructure.Repositories;
@@ -59,6 +60,25 @@ public sealed class TicketRepository(ApplicationDbContext dbContext) : ITicketRe
             .ToListAsync(cancellationToken);
 
         return (items, totalCount);
+    }
+
+    public async Task<IReadOnlyList<CategoryStatisticsDto>> GetCategoryStatisticsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var statistics = await dbContext.Tickets
+            .AsNoTracking()
+            .GroupBy(ticket => ticket.Category)
+            .Select(group => new CategoryStatisticsDto(
+                group.Key,
+                group.Count(),
+                group.Count(ticket => ticket.Status == TicketStatus.New || ticket.Status == TicketStatus.InProgress),
+                group.Count(ticket => ticket.Status == TicketStatus.Resolved || ticket.Status == TicketStatus.Closed)))
+            .ToListAsync(cancellationToken);
+
+        return statistics
+            .OrderByDescending(statistic => statistic.TotalCount)
+            .ThenBy(statistic => statistic.Category.ToString(), StringComparer.Ordinal)
+            .ToArray();
     }
 
     public async Task<IReadOnlyList<TicketComment>> GetCommentsAsync(

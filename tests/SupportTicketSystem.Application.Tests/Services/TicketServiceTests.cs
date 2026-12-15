@@ -89,6 +89,23 @@ public sealed class TicketServiceTests
         Assert.False(Assert.Single(result.Items).IsOverdue);
     }
 
+    [Fact]
+    public async Task GetCategoryStatisticsAsync_ReturnsRepositoryStatistics()
+    {
+        IReadOnlyList<CategoryStatisticsDto> expected =
+        [
+            new(TicketCategory.Network, 4, 2, 2)
+        ];
+        var repository = new Mock<ITicketRepository>();
+        repository.Setup(x => x.GetCategoryStatisticsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(expected);
+        var service = new TicketService(repository.Object);
+
+        var result = await service.GetCategoryStatisticsAsync();
+
+        Assert.Same(expected, result);
+    }
+
     private sealed class FixedTimeProvider(DateTimeOffset currentTime) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => currentTime;
