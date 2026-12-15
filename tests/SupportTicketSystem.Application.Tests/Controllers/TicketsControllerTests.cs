@@ -100,7 +100,7 @@ public sealed class TicketsControllerTests
             .GetMethod(nameof(TicketsController.GetById))!
             .GetCustomAttribute<HttpGetAttribute>()?.Template;
 
-        Assert.Equal("api/tickets", controllerRoute);
+        Assert.Equal("api/[controller]", controllerRoute);
         Assert.Equal("statistics/by-category", statisticsRoute);
         Assert.Equal("{id:guid}", ticketRoute);
         Assert.NotEqual(statisticsRoute, ticketRoute);

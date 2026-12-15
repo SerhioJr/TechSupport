@@ -11,7 +11,7 @@ namespace SupportTicketSystem.API.Controllers;
 /// викликає Application-сервіс і перетворює результати у HTTP-відповіді.
 /// </summary>
 [ApiController]
-[Route("api/tickets")]
+[Route("api/[controller]")]
 public sealed class TicketsController(
     ITicketService ticketService,
     IValidator<CreateTicketDto> validator,
