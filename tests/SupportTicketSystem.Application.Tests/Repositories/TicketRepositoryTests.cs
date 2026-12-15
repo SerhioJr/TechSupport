@@ -112,8 +112,84 @@ public sealed class TicketRepositoryTests
         Assert.Single(result.Items);
     }
 
+    [Fact]
+    public async Task GetCategoryStatisticsAsync_GroupsCategoriesAndMapsStatuses()
+    {
+        await using var database = await CreateDatabaseAsync();
+        database.Context.Tickets.AddRange(
+            CreateTicketWithStatus("Network new", TicketCategory.Network, TicketStatus.New),
+            CreateTicketWithStatus("Network in progress", TicketCategory.Network, TicketStatus.InProgress),
+            CreateTicketWithStatus("Network resolved", TicketCategory.Network, TicketStatus.Resolved),
+            CreateTicketWithStatus("Network closed", TicketCategory.Network, TicketStatus.Closed),
+            CreateTicketWithStatus("Access new", TicketCategory.Access, TicketStatus.New),
+            CreateTicketWithStatus("Access resolved", TicketCategory.Access, TicketStatus.Resolved));
+        await database.Context.SaveChangesAsync();
+
+        var result = await database.Repository.GetCategoryStatisticsAsync();
+
+        var network = Assert.Single(result.Where(statistic => statistic.Category == TicketCategory.Network));
+        Assert.Equal(4, network.TotalCount);
+        Assert.Equal(2, network.OpenCount);
+        Assert.Equal(2, network.ResolvedCount);
+        var access = Assert.Single(result.Where(statistic => statistic.Category == TicketCategory.Access));
+        Assert.Equal(2, access.TotalCount);
+        Assert.Equal(1, access.OpenCount);
+        Assert.Equal(1, access.ResolvedCount);
+    }
+
+    [Fact]
+    public async Task GetCategoryStatisticsAsync_OrdersByTotalCountThenCategoryName()
+    {
+        await using var database = await CreateDatabaseAsync();
+        database.Context.Tickets.AddRange(
+            CreateTicketWithStatus("Hardware one", TicketCategory.Hardware, TicketStatus.New),
+            CreateTicketWithStatus("Hardware two", TicketCategory.Hardware, TicketStatus.InProgress),
+            CreateTicketWithStatus("Access one", TicketCategory.Access, TicketStatus.New),
+            CreateTicketWithStatus("Access two", TicketCategory.Access, TicketStatus.InProgress),
+            CreateTicketWithStatus("Network one", TicketCategory.Network, TicketStatus.New));
+        await database.Context.SaveChangesAsync();
+
+        var result = await database.Repository.GetCategoryStatisticsAsync();
+
+        Assert.Equal(
+            new[] { TicketCategory.Access, TicketCategory.Hardware, TicketCategory.Network },
+            result.Select(statistic => statistic.Category));
+        Assert.Equal(new[] { 2, 2, 1 }, result.Select(statistic => statistic.TotalCount));
+    }
+
+    [Fact]
+    public async Task GetCategoryStatisticsAsync_WhenDatabaseIsEmpty_ReturnsEmptyList()
+    {
+        await using var database = await CreateDatabaseAsync();
+
+        var result = await database.Repository.GetCategoryStatisticsAsync();
+
+        Assert.Empty(result);
+    }
+
     private static Ticket CreateTicket(string title, TicketCategory category, TicketPriority priority) =>
         new(title, "Test description", category, priority);
+
+    private static Ticket CreateTicketWithStatus(string title, TicketCategory category, TicketStatus status)
+    {
+        var ticket = CreateTicket(title, category, TicketPriority.Medium);
+        if (status is TicketStatus.InProgress or TicketStatus.Resolved or TicketStatus.Closed)
+        {
+            ticket.AssignTo("specialist-1");
+        }
+
+        if (status is TicketStatus.Resolved or TicketStatus.Closed)
+        {
+            ticket.ChangeStatus(TicketStatus.Resolved);
+        }
+
+        if (status == TicketStatus.Closed)
+        {
+            ticket.ChangeStatus(TicketStatus.Closed);
+        }
+
+        return ticket;
+    }
 
     private static async Task<DatabaseFixture> CreateDatabaseAsync()
     {

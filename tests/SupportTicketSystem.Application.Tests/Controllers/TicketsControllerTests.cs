@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Http;
+using System.Reflection;
 using Moq;
 using SupportTicketSystem.API.Controllers;
 using SupportTicketSystem.Application.DTOs;
@@ -67,6 +68,40 @@ public sealed class TicketsControllerTests
 
         Assert.IsType<BadRequestObjectResult>(result.Result);
         service.Verify(x => x.GetTicketsAsync(It.IsAny<TicketQueryFilter>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetStatisticsByCategory_Returns200WithStatistics()
+    {
+        IReadOnlyList<CategoryStatisticsDto> expected =
+        [
+            new(TicketCategory.Network, 4, 2, 2)
+        ];
+        var service = new Mock<ITicketService>();
+        service.Setup(x => x.GetCategoryStatisticsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(expected);
+        var controller = CreateController(service);
+
+        var result = await controller.GetStatisticsByCategory(CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status200OK, ok.StatusCode);
+        Assert.Same(expected, ok.Value);
+    }
+
+    [Fact]
+    public void GetStatisticsByCategory_UsesDistinctRouteFromGetById()
+    {
+        var statisticsRoute = typeof(TicketsController)
+            .GetMethod(nameof(TicketsController.GetStatisticsByCategory))!
+            .GetCustomAttribute<HttpGetAttribute>()?.Template;
+        var ticketRoute = typeof(TicketsController)
+            .GetMethod(nameof(TicketsController.GetById))!
+            .GetCustomAttribute<HttpGetAttribute>()?.Template;
+
+        Assert.Equal("statistics/by-category", statisticsRoute);
+        Assert.Equal("{id:guid}", ticketRoute);
+        Assert.NotEqual(statisticsRoute, ticketRoute);
     }
 
     [Fact]
